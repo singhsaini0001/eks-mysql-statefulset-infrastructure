@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql-primary
+spec:
+  serviceName: mysql-primary
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql-primary
+  template:
+    metadata:
+      labels:
+        app: mysql-primary
+    spec:
+      containers:
+      - name: mysql
+        image: mysql:8.0
+        imagePullPolicy: IfNotPresent
+        args:
+          - "--server-id=1"
+          - "--log-bin=mysql-bin"
+          - "--binlog-format=ROW"
+          - "--gtid-mode=ON"
+          - "--enforce-gtid-consistency=ON"
+          - "--sync_binlog=1"
+          - "--innodb_flush_log_at_trx_commit=1"
+          - "--character-set-server=utf8mb4"
+          - "--collation-server=utf8mb4_unicode_ci"
+          - "--max_connections=500"
+        envFrom:
+        - secretRef:
+            name: mysql-secret
+        ports:
+        - containerPort: 3306
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/mysql
+        - name: mysql-config
+          mountPath: /etc/mysql/conf.d
+        livenessProbe:
+          exec:
+            command:
+              - "mysqladmin"
+              - "ping"
+              - "-uroot"
+              - "-p$MYSQL_ROOT_PASSWORD"
+          initialDelaySeconds: 30
+          periodSeconds: 15
+        readinessProbe:
+          exec:
+            command:
+              - "mysqladmin"
+              - "ping"
+              - "-uroot"
+              - "-p$MYSQL_ROOT_PASSWORD"
+          initialDelaySeconds: 20
+          periodSeconds: 10
+      volumes:
+      - name: mysql-config
+        configMap:
+          name: mysql-primary-config
+          defaultMode: 0644
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      storageClassName: mysql-gp3
+      accessModes: ["ReadWriteOnce"]
+      resources:
+        requests:
+          storage: 50Gi

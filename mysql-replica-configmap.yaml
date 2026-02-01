@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mysql-replica-config
+data:
+  my.cnf: |
+    [mysqld]
+    server-id=2
+    log-bin=mysql-bin
+    gtid_mode=ON
+    enforce-gtid-consistency=ON
+    binlog-format=ROW
+    relay-log=relay-bin
+    character-set-server=utf8mb4
+    collation-server=utf8mb4_unicode_ci
